@@ -143,12 +143,17 @@ async function initDatabase() {
     );
 
     CREATE TABLE IF NOT EXISTS users (
-      id SERIAL PRIMARY KEY,
-      username TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      salt TEXT NOT NULL,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
+  id SERIAL PRIMARY KEY,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  avatar_data TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+await pool.query(`
+  ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS avatar_data TEXT;
+`);
 
     CREATE TABLE IF NOT EXISTS posts (
       id SERIAL PRIMARY KEY,
@@ -330,9 +335,12 @@ const server = http.createServer(async (req, res) => {
       });
 
       return send(res, 200, {
-        user: { id: user.id, username: user.username }
-      });
-    }
+  user: {
+    id: user.id,
+    username: user.username,
+    avatar_data: user.avatar_data
+  }
+});
 
     // OTURUM BİLGİSİ
     if (req.method === "GET" && p === "/api/auth/me") {
@@ -354,7 +362,24 @@ const server = http.createServer(async (req, res) => {
       clearSession(req, res);
       return send(res, 200, { ok: true });
     }
+// TOPLULUK PAYLAŞIMLARI
+if (req.method === "GET" && p === "/api/posts") {
+  const result = await pool.query(
+    `SELECT
+       p.id,
+       p.user_id,
+       p.content,
+       p.created_at,
+       u.username,
+       u.avatar_data
+     FROM posts p
+     JOIN users u ON u.id = p.user_id
+     ORDER BY p.created_at DESC
+     LIMIT 50`
+  );
 
+  return send(res, 200, { posts: result.rows });
+}
     // PROFİL GÖRÜNTÜLEME
     if (req.method === "GET" && p.startsWith("/api/profile/")) {
       const username = decodeURIComponent(p.slice("/api/profile/".length));
@@ -381,7 +406,42 @@ const server = http.createServer(async (req, res) => {
         posts: posts.rows
       });
     }
+// PROFİL FOTOĞRAFI YÜKLEME
+if (req.method === "POST" && p === "/api/profile/avatar") {
+  const session = requireUser(req, res);
+  if (!session) return;
 
+  const body = await readBody(req, 500000);
+  const avatar = String(body.avatar || "");
+
+  const match = avatar.match(
+    /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/
+  );
+
+  if (!match)
+    return send(res, 400, { error: "Geçerli bir JPG, PNG veya WEBP fotoğrafı seç." });
+
+  const image = Buffer.from(match[2], "base64");
+
+  if (image.length > 300000 || image.length === 0)
+    return send(res, 400, { error: "Fotoğraf en fazla 300 KB olmalı." });
+
+  const valid =
+    (match[1] === "jpeg" && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff) ||
+    (match[1] === "png" && image.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) ||
+    (match[1] === "webp" && image.toString("ascii", 0, 4) === "RIFF" &&
+      image.toString("ascii", 8, 12) === "WEBP");
+
+  if (!valid)
+    return send(res, 400, { error: "Fotoğraf dosyası doğrulanamadı." });
+
+  await pool.query(
+    "UPDATE users SET avatar_data=$1 WHERE id=$2",
+    [avatar, session.id]
+  );
+
+  return send(res, 200, { ok: true, avatar });
+}
     // KENDİ PROFİLİNE PAYLAŞIM
     if (req.method === "POST" && p === "/api/profile/posts") {
       const session = requireUser(req, res);
@@ -569,12 +629,14 @@ const server = http.createServer(async (req, res) => {
             throw new Error("Çekilişin bitiş tarihi henüz gelmedi.");
 
           const entries = await client.query(
-            `SELECT u.id,u.username
-             FROM giveaway_entries e
-             JOIN users u ON u.id=e.user_id
-             WHERE e.giveaway_id=$1`,
-            [id]
+            "SELECT id, username, avatar_data, created_at FROM users WHERE LOWER(username)=LOWER($1)",
           );
+          const posts = await pool.query(
+  `SELECT id, user_id, content, created_at
+   FROM posts WHERE user_id=$1
+   ORDER BY created_at DESC`,
+  [user.id]
+);
 
           if (!entries.rows.length)
             throw new Error("Katılımcı bulunamadı.");
