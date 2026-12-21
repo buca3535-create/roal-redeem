@@ -262,16 +262,20 @@ async function showProfile(username){
     document.getElementById("profilePage").classList.remove("hidden");
     document.getElementById("profileName").textContent="@"+data.user.username;
     document.getElementById("profileDate").textContent="Üyelik: "+new Date(data.user.created_at).toLocaleDateString("tr-TR");
-    const avatar = document.getElementById("profileAvatar");
+   const isOwner = currentUser && currentUser.id === data.user.id;
+
+const avatar = document.getElementById("profileAvatar");
 avatar.src = data.user.avatar_data || "https://placehold.co/256x256/e0f2fe/2563eb?text=RoAl";
+
 document.getElementById("avatarUpload").classList.toggle("hidden", !isOwner);
-    const isOwner=currentUser&&currentUser.id===data.user.id;
-    document.getElementById("postForm").classList.toggle("hidden",!isOwner);
-    const area=document.getElementById("postsArea");
-    area.replaceChildren();
-    if(!data.posts.length){
-      area.textContent="Henüz paylaşım yapılmamış.";
-    }
+document.getElementById("postForm").classList.toggle("hidden", !isOwner);
+
+const area = document.getElementById("postsArea");
+area.replaceChildren();
+
+if (!data.posts.length) {
+  area.textContent = "Henüz paylaşım yapılmamış.";
+}
     data.posts.forEach(post=>{
       const box=document.createElement("div");
       box.className="post";
