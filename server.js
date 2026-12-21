@@ -61,7 +61,7 @@ function readBody(req, maxBytes = 15000) {
       }
     });
     req.on("error", reject);
-  );
+ };
 }
 
 function cookie(req) {
