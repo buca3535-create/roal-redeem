@@ -594,13 +594,6 @@ if (req.method === "POST" && p === "/api/profile/avatar") {
           const entries = await client.query(
             "SELECT id, username, avatar_data, created_at FROM users WHERE LOWER(username)=LOWER($1)",
           );
-          const posts = await pool.query(
-  `SELECT id, user_id, content, created_at
-   FROM posts WHERE user_id=$1
-   ORDER BY created_at DESC`,
-  [user.id]
-);
-
           if (!entries.rows.length)
             throw new Error("Katılımcı bulunamadı.");
 
