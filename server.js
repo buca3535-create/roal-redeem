@@ -142,10 +142,55 @@ async function initDatabase() {
   avatar_data TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
-await pool.query(`
-  ALTER TABLE users
-  ADD COLUMN IF NOT EXISTS avatar_data TEXT;
-`);
+async function initDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS keys (
+      key TEXT PRIMARY KEY,
+      reward TEXT NOT NULL,
+      used BOOLEAN DEFAULT FALSE,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      used_at TIMESTAMPTZ
+    );
+
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      username TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      avatar_data TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS posts (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS giveaways (
+      id SERIAL PRIMARY KEY,
+      title TEXT NOT NULL,
+      prize TEXT NOT NULL,
+      end_at TIMESTAMPTZ NOT NULL,
+      status TEXT DEFAULT 'active',
+      winner_id INTEGER REFERENCES users(id),
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS giveaway_entries (
+      id SERIAL PRIMARY KEY,
+      giveaway_id INTEGER REFERENCES giveaways(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      UNIQUE(giveaway_id, user_id)
+    );
+  `);
+
+  await pool.query(`
+    ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS avatar_data TEXT;
+  `);
 
     CREATE TABLE IF NOT EXISTS posts (
       id SERIAL PRIMARY KEY,
