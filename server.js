@@ -304,6 +304,7 @@ const server = http.createServer(async (req, res) => {
     avatar_data: user.avatar_data
   }
 });
+}
 
     // OTURUM BİLGİSİ
     if (req.method === "GET" && p === "/api/auth/me") {
