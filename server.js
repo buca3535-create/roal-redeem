@@ -144,33 +144,6 @@ async function initDatabase() {
     ALTER TABLE users
     ADD COLUMN IF NOT EXISTS avatar_data TEXT;
   `);
-
-    CREATE TABLE IF NOT EXISTS posts (
-      id SERIAL PRIMARY KEY,
-      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-      content TEXT NOT NULL,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-
-    CREATE TABLE IF NOT EXISTS giveaways (
-      id SERIAL PRIMARY KEY,
-      title TEXT NOT NULL,
-      prize TEXT NOT NULL,
-      end_at TIMESTAMPTZ NOT NULL,
-      status TEXT DEFAULT 'active',
-      winner_id INTEGER REFERENCES users(id),
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-
-    CREATE TABLE IF NOT EXISTS giveaway_entries (
-      id SERIAL PRIMARY KEY,
-      giveaway_id INTEGER REFERENCES giveaways(id) ON DELETE CASCADE,
-      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      UNIQUE(giveaway_id, user_id)
-    );
-  `);
-
   // Eski data.json dosyasındaki KEY'leri koru.
   const oldFile = path.join(__dirname, "data.json");
 
