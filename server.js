@@ -32,17 +32,19 @@ function send(res, status, body, headers = {}) {
   });
   res.end(JSON.stringify(body));
 }
-
-function readBody(req, maxBytes = 15000) {
+function readBody(req, maxBytes = 500000) {
   return new Promise((resolve, reject) => {
     let raw = "";
+
     req.on("data", chunk => {
       raw += chunk;
+
       if (Buffer.byteLength(raw, "utf8") > maxBytes) {
         reject(new Error("İstek çok büyük."));
         req.destroy();
       }
     });
+
     req.on("end", () => {
       try {
         resolve(JSON.parse(raw || "{}"));
@@ -50,20 +52,10 @@ function readBody(req, maxBytes = 15000) {
         reject(new Error("Geçersiz JSON."));
       }
     });
+
     req.on("error", reject);
   });
 }
-    req.on("end", () => {
-      try {
-        resolve(JSON.parse(raw || "{}"));
-      } catch {
-        reject(new Error("Geçersiz JSON."));
-      }
-    });
-    req.on("error", reject);
- };
-}
-
 function cookie(req) {
   const item = (req.headers.cookie || "")
     .split(";")
