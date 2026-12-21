@@ -123,25 +123,6 @@ function clean(value, max = 500) {
 function makeKey() {
   return "ROAL-" + crypto.randomBytes(4).toString("hex").toUpperCase();
 }
-
-async function initDatabase() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS keys (
-      key TEXT PRIMARY KEY,
-      reward TEXT NOT NULL,
-      used BOOLEAN DEFAULT FALSE,
-      created_at TIMESTAMPTZ DEFAULT NOW(),
-      used_at TIMESTAMPTZ
-    );
-
-    CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
-  username TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  salt TEXT NOT NULL,
-  avatar_data TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
 async function initDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS keys (
