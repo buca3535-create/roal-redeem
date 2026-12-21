@@ -87,8 +87,22 @@ a{color:#3978f6;text-decoration:none}
   <section id="profilePage" class="hidden">
     <button class="secondary" onclick="goHome()">← Ana sayfaya dön</button>
     <div class="card" style="margin-top:20px">
-      <h1 id="profileName">Kullanıcı</h1>
-      <p class="muted" id="profileDate"></p>
+      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+  <img id="profileAvatar"
+       src=""
+       style="width:90px;height:90px;border-radius:50%;object-fit:cover;background:#dbeafe"
+       alt="Profil fotoğrafı">
+
+  <div>
+    <h1 id="profileName">Kullanıcı</h1>
+    <p class="muted" id="profileDate"></p>
+
+    <div id="avatarUpload" class="hidden">
+      <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp">
+      <button class="primary" onclick="uploadAvatar()">Fotoğrafı Kaydet</button>
+    </div>
+  </div>
+</div>
       <div id="postForm" class="hidden" style="margin-top:22px">
         <h2>Yeni paylaşım</h2>
         <textarea id="postContent" maxlength="1000" placeholder="Ne paylaşmak istersin?"></textarea>
