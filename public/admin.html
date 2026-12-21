@@ -1,10 +1,325 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoAl Admin</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse at 50% -10%,#17365e,transparent 48%),#070b14;color:#f4f8ff;font-family:Segoe UI,Arial}.wrap{width:min(100%,850px);margin:30px auto}.card{background:#101b2b;border:1px solid #263b56;border-radius:18px;padding:24px;margin-bottom:18px}h1{margin:0 0 7px}p,.muted{color:#9aabc2}input{width:100%;padding:13px;border-radius:10px;border:1px solid #2a3d59;background:#080f1b;color:white;margin:7px 0 12px}button{padding:12px 16px;border:0;border-radius:9px;background:linear-gradient(100deg,#1687e8,#36c6ef);font-weight:800;cursor:pointer}button.secondary{background:#26374d;color:#e6f2ff}button.danger{background:#542433;color:#ffd5df}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row input{flex:1;min-width:190px}#app{display:none}.item{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #26364a}.item:last-child{border:0}.key{font-weight:900;letter-spacing:1px;color:#8fe5ff}.status{font-size:12px;color:#a7f4ce}.used{color:#ffc0cb}.small{font-size:12px;color:#93a5bd}@media(max-width:560px){.card{padding:18px}.item{align-items:flex-start;flex-direction:column}}</style></head><body><main class="wrap"><section class="card"><h1>RoAl Redeem / Admin</h1><p>Yönetici paneli — yalnızca yetkili giriş.</p><div id="login"><label>Yönetici şifresi</label><input id="password" type="password" placeholder="Şifreni gir"><button id="loginBtn">Giriş yap</button><p id="loginMsg" class="small"></p></div><div id="app"><div class="row" style="justify-content:space-between"><h2>KEY yönetimi</h2><button class="secondary" id="logout">Çıkış yap</button></div><label>Bu KEY'in vereceği özel ödül</label><div class="row"><input id="reward" maxlength="200" placeholder="Örn: Discord özel rolü"><button id="create">KEY oluştur</button></div><p id="msg" class="small"></p><h3>Oluşturulan KEY'ler</h3><div id="keys"></div></div></section><p class="small">Güvenlik: Yönetici şifreni kimseyle paylaşma. Panel sunucu tarafında oturum kontrolü yapar.</p></main><script>
-const $=s=>document.querySelector(s);async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||"İşlem başarısız");return d}
-async function refresh(){const d=await api("/api/admin/keys");$("#keys").innerHTML=d.keys.length?d.keys.map(x=>`<div class="item"><div><div class="key">${x.key}</div><div>${escapeHtml(x.reward)}</div><div class="small">${new Date(x.createdAt).toLocaleString("tr-TR")}</div><div class="${x.used?"status used":"status"}">${x.used?"KULLANILDI":"KULLANILMADI"}</div></div><button class="danger" data-delete="${x.key}">Sil</button></div>`).join(""):"<p class='muted'>Henüz KEY oluşturulmadı.</p>";document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{if(confirm(b.dataset.delete+" silinsin mi?")){await api("/api/admin/keys/"+encodeURIComponent(b.dataset.delete),{method:"DELETE"});refresh()}})}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-$("#loginBtn").onclick=async()=>{try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("#password").value})});$("#login").style.display="none";$("#app").style.display="block";refresh()}catch(e){$("#loginMsg").textContent=e.message}};
-$("#password").addEventListener("keydown",e=>{if(e.key==="Enter")$("#loginBtn").click()});
-$("#create").onclick=async()=>{try{const d=await api("/api/admin/keys",{method:"POST",body:JSON.stringify({reward:$("#reward").value})});$("#msg").textContent="Oluşturuldu: "+d.item.key;$("#reward").value="";refresh()}catch(e){$("#msg").textContent=e.message}};
-$("#logout").onclick=async()=>{await api("/api/admin/logout",{method:"POST",body:"{}"});location.reload()};
-</script></body></html>
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoAl Admin Panel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f7fc;color:#19243b}
+header{height:75px;background:white;border-bottom:1px solid #e8edf5;display:flex;align-items:center;justify-content:space-between;padding:0 6%;position:sticky;top:0}
+.logo{font-size:25px;font-weight:900;color:#3978f6}
+button{border:0;cursor:pointer;font-weight:bold;transition:.2s}
+button:hover{transform:translateY(-2px) scale(1.03)}
+button:active{transform:scale(.96)}
+.primary{background:#3978f6;color:white;padding:12px 17px;border-radius:11px}
+.secondary{background:#edf3ff;color:#3978f6;padding:11px 15px;border-radius:10px}
+.danger{background:#fff0f0;color:#e34b4b;padding:10px 13px;border-radius:10px}
+.container{max-width:1100px;margin:35px auto;padding:0 20px}
+.login{max-width:400px;margin:90px auto;background:white;padding:30px;border-radius:20px;box-shadow:0 10px 35px #17233b12}
+input{width:100%;padding:13px;border:1px solid #dfe6f1;border-radius:10px;margin:10px 0 15px;font-size:15px;outline:none}
+input:focus{border-color:#3978f6}
+.card{background:white;padding:23px;border:1px solid #e8edf5;border-radius:17px;margin-bottom:20px;box-shadow:0 7px 25px #17233b09;animation:show .4s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+h2{font-size:20px;margin-bottom:17px}
+h3{font-size:16px;margin-bottom:8px}
+.muted{color:#8490a5;font-size:13px}
+.item{border:1px solid #edf0f5;padding:14px;border-radius:12px;margin-top:10px;overflow-wrap:anywhere}
+.item button{margin:10px 5px 0 0}
+.tabs{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px}
+.tab.active{background:#3978f6;color:white}
+.hidden{display:none!important}
+.result{margin-top:12px;font-size:14px}
+@keyframes show{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:550px){header{padding:0 15px}.container{margin-top:20px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">RoAl. <span style="font-size:13px;color:#8794aa">ADMIN</span></div>
+  <button class="danger hidden" id="logoutBtn" onclick="logout()">Çıkış Yap</button>
+</header>
+
+<main class="container">
+  <section id="loginPage" class="login">
+    <h2>Yönetici Girişi</h2>
+    <p class="muted">RoAl yönetim paneline hoş geldin.</p>
+    <input id="password" type="password" placeholder="Yönetici şifresi">
+    <button class="primary" style="width:100%" onclick="login()">Panele Giriş Yap</button>
+    <div id="loginResult" class="result"></div>
+  </section>
+
+  <section id="panel" class="hidden">
+    <div class="card">
+      <h2>Yönetim Merkezi</h2>
+      <p class="muted">RoAl Redeem platformunun kontrol paneli.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="secondary tab active" data-tab="keys" onclick="showTab('keys',this)">🔑 KEY Yönetimi</button>
+      <button class="secondary tab" data-tab="giveaways" onclick="showTab('giveaways',this)">🎁 Çekilişler</button>
+      <button class="secondary tab" data-tab="users" onclick="showTab('users',this)">👥 Kullanıcılar</button>
+      <button class="secondary tab" data-tab="posts" onclick="showTab('posts',this)">💬 Paylaşımlar</button>
+    </div>
+
+    <section id="keysTab">
+      <div class="grid">
+        <div class="card">
+          <h2>Yeni KEY Oluştur</h2>
+          <p class="muted">KEY sahibinin kazanacağı ödülü yaz.</p>
+          <input id="reward" placeholder="Örnek: 1000 oyun parası">
+          <button class="primary" onclick="createKey()">KEY Oluştur</button>
+          <div id="keyResult" class="result"></div>
+        </div>
+        <div class="card">
+          <h2>KEY Bilgisi</h2>
+          <p class="muted">Oluşturulan KEY'ler aşağıda listelenir. Kullanılmış KEY'leri de görebilirsin.</p>
+          <button class="secondary" onclick="loadKeys()">Listeyi Yenile</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>KEY Listesi</h2>
+        <div id="keysList">Yükleniyor...</div>
+      </div>
+    </section>
+
+    <section id="giveawaysTab" class="hidden">
+      <div class="card">
+        <h2>Yeni Çekiliş Oluştur</h2>
+        <input id="giveawayTitle" placeholder="Çekiliş başlığı">
+        <input id="giveawayPrize" placeholder="Ödül">
+        <label class="muted">Bitiş tarihi</label>
+        <input id="giveawayEnd" type="datetime-local">
+        <button class="primary" onclick="createGiveaway()">Çekilişi Yayınla</button>
+        <div id="giveawayResult" class="result"></div>
+      </div>
+      <div class="card">
+        <h2>Çekiliş Geçmişi</h2>
+        <div id="giveawaysList">Yükleniyor...</div>
+      </div>
+    </section>
+
+    <section id="usersTab" class="hidden">
+      <div class="card">
+        <h2>Kayıtlı Kullanıcılar</h2>
+        <button class="secondary" onclick="loadUsers()">Yenile</button>
+        <div id="usersList"></div>
+      </div>
+    </section>
+
+    <section id="postsTab" class="hidden">
+      <div class="card">
+        <h2>Tüm Paylaşımlar</h2>
+        <button class="secondary" onclick="loadPosts()">Yenile</button>
+        <div id="postsList"></div>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+async function api(url,options={}){
+  const r=await fetch(url,{
+    ...options,
+    credentials:"same-origin",
+    headers:{"Content-Type":"application/json",...(options.headers||{})}
+  });
+  const d=await r.json().catch(()=>({error:"Sunucu yanıtı okunamadı."}));
+  if(!r.ok)throw new Error(d.error||"Bir hata oluştu.");
+  return d;
+}
+
+function showPanel(){
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("panel").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+  loadKeys();
+}
+
+async function login(){
+  const password=document.getElementById("password").value;
+  try{
+    await api("/api/admin/login",{method:"POST",body:JSON.stringify({password})});
+    showPanel();
+  }catch(e){
+    document.getElementById("loginResult").textContent=e.message;
+  }
+}
+
+async function logout(){
+  try{await api("/api/admin/logout",{method:"POST",body:"{}"});}catch(e){}
+  location.reload();
+}
+
+function showTab(name,button){
+  ["keys","giveaways","users","posts"].forEach(x=>{
+    document.getElementById(x+"Tab").classList.toggle("hidden",x!==name);
+  });
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  button.classList.add("active");
+  if(name==="keys")loadKeys();
+  if(name==="giveaways")loadGiveaways();
+  if(name==="users")loadUsers();
+  if(name==="posts")loadPosts();
+}
+
+function makeItem(title,description){
+  const div=document.createElement("div");
+  div.className="item";
+  const h=document.createElement("h3");
+  h.textContent=title;
+  const p=document.createElement("p");
+  p.className="muted";
+  p.textContent=description;
+  div.append(h,p);
+  return div;
+}
+
+async function loadKeys(){
+  const area=document.getElementById("keysList");
+  area.textContent="Yükleniyor...";
+  try{
+    const data=await api("/api/admin/keys");
+    area.replaceChildren();
+    if(!data.keys.length){area.textContent="Henüz KEY yok.";return}
+    data.keys.forEach(k=>{
+      const div=makeItem(k.key,"Ödül: "+k.reward+" · Durum: "+(k.used?"Kullanıldı":"Kullanılmadı"));
+      const del=document.createElement("button");
+      del.className="danger";
+      del.textContent="Sil";
+      del.onclick=()=>deleteKey(k.key);
+      const copy=document.createElement("button");
+      copy.className="secondary";
+      copy.textContent="Kopyala";
+      copy.onclick=()=>navigator.clipboard.writeText(k.key).then(()=>alert("KEY kopyalandı."));
+      div.append(copy,del);
+      area.append(div);
+    });
+  }catch(e){area.textContent=e.message}
+}
+
+async function createKey(){
+  const reward=document.getElementById("reward").value.trim();
+  try{
+    const data=await api("/api/admin/keys",{method:"POST",body:JSON.stringify({reward})});
+    document.getElementById("keyResult").textContent="Oluşturuldu: "+data.item.key;
+    document.getElementById("reward").value="";
+    loadKeys();
+  }catch(e){document.getElementById("keyResult").textContent=e.message}
+}
+
+async function deleteKey(key){
+  if(!confirm(key+" silinsin mi?"))return;
+  try{
+    await api("/api/admin/keys/"+encodeURIComponent(key),{method:"DELETE"});
+    loadKeys();
+  }catch(e){alert(e.message)}
+}
+
+async function createGiveaway(){
+  const title=document.getElementById("giveawayTitle").value.trim();
+  const prize=document.getElementById("giveawayPrize").value.trim();
+  const endAt=new Date(document.getElementById("giveawayEnd").value).toISOString();
+  try{
+    await api("/api/admin/giveaways",{method:"POST",body:JSON.stringify({title,prize,endAt})});
+    document.getElementById("giveawayResult").textContent="Çekiliş oluşturuldu!";
+    loadGiveaways();
+  }catch(e){document.getElementById("giveawayResult").textContent=e.message}
+}
+
+async function loadGiveaways(){
+  const area=document.getElementById("giveawaysList");
+  try{
+    const data=await api("/api/admin/giveaways");
+    area.replaceChildren();
+    if(!data.giveaways.length){area.textContent="Henüz çekiliş yok.";return}
+    data.giveaways.forEach(g=>{
+      const div=makeItem(g.title,"Ödül: "+g.prize+" · Katılımcı: "+g.participants+" · Durum: "+g.status);
+      const date=document.createElement("p");
+      date.className="muted";
+      date.textContent="Bitiş: "+new Date(g.end_at).toLocaleString("tr-TR");
+      div.append(date);
+      if(g.status==="active"){
+        const draw=document.createElement("button");
+        draw.className="primary";
+        draw.textContent="Kazananı Seç";
+        draw.onclick=()=>drawWinner(g.id);
+        const cancel=document.createElement("button");
+        cancel.className="danger";
+        cancel.textContent="İptal Et";
+        cancel.onclick=()=>cancelGiveaway(g.id);
+        div.append(draw,cancel);
+      }
+      if(g.winner_id){
+        const winner=document.createElement("p");
+        winner.textContent="Kazanan kullanıcı ID: "+g.winner_id;
+        div.append(winner);
+      }
+      area.append(div);
+    });
+  }catch(e){area.textContent=e.message}
+}
+
+async function drawWinner(id){
+  if(!confirm("Bu çekilişin kazananını seçmek istiyor musun?"))return;
+  try{
+    const data=await api("/api/admin/giveaways/"+id+"/draw",{method:"POST",body:"{}"});
+    alert("Kazanan: @"+data.winner.username);
+    loadGiveaways();
+  }catch(e){alert(e.message)}
+}
+
+async function cancelGiveaway(id){
+  if(!confirm("Çekiliş iptal edilsin mi?"))return;
+  try{
+    await api("/api/admin/giveaways/"+id+"/cancel",{method:"POST",body:"{}"});
+    loadGiveaways();
+  }catch(e){alert(e.message)}
+}
+
+async function loadUsers(){
+  const area=document.getElementById("usersList");
+  area.textContent="Yükleniyor...";
+  try{
+    const data=await api("/api/admin/users");
+    area.replaceChildren();
+    if(!data.users.length){area.textContent="Kullanıcı yok.";return}
+    data.users.forEach(u=>{
+      const div=makeItem("@"+u.username,"Kullanıcı ID: "+u.id+" · Kayıt: "+new Date(u.created_at).toLocaleDateString("tr-TR"));
+      area.append(div);
+    });
+  }catch(e){area.textContent=e.message}
+}
+
+async function loadPosts(){
+  const area=document.getElementById("postsList");
+  area.textContent="Yükleniyor...";
+  try{
+    const data=await api("/api/admin/posts");
+    area.replaceChildren();
+    if(!data.posts.length){area.textContent="Henüz paylaşım yok.";return}
+    data.posts.forEach(post=>{
+      const div=makeItem("@"+post.username,post.content);
+      const date=document.createElement("p");
+      date.className="muted";
+      date.textContent=new Date(post.created_at).toLocaleString("tr-TR");
+      const del=document.createElement("button");
+      del.className="danger";
+      del.textContent="Paylaşımı Sil";
+      del.onclick=async()=>{
+        if(!confirm("Bu paylaşım silinsin mi?"))return;
+        try{
+          await api("/api/admin/posts/"+post.id,{method:"DELETE"});
+          loadPosts();
+        }catch(e){alert(e.message)}
+      };
+      div.append(date,del);
+      area.append(div);
+    });
+  }catch(e){area.textContent=e.message}
+}
+</script>
+</body>
+</html>
