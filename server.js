@@ -33,16 +33,26 @@ function send(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
-function readBody(req) {
+function readBody(req, maxBytes = 15000) {
   return new Promise((resolve, reject) => {
     let raw = "";
     req.on("data", chunk => {
       raw += chunk;
-      if (raw.length > 15000) {
+      if (Buffer.byteLength(raw, "utf8") > maxBytes) {
         reject(new Error("İstek çok büyük."));
         req.destroy();
       }
     });
+    req.on("end", () => {
+      try {
+        resolve(JSON.parse(raw || "{}"));
+      } catch {
+        reject(new Error("Geçersiz JSON."));
+      }
+    });
+    req.on("error", reject);
+  });
+}
     req.on("end", () => {
       try {
         resolve(JSON.parse(raw || "{}"));
