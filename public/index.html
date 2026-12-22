@@ -326,6 +326,76 @@ footer {
     font-size: 11px;
   }
 }
+/* SOL MENÜ */
+.app-layout {
+  display: flex;
+  gap: 25px;
+  max-width: 1500px;
+  margin: 30px auto;
+  padding: 0 22px;
+  align-items: flex-start;
+}
+
+.sidebar {
+  width: 245px;
+  min-width: 245px;
+  background: linear-gradient(160deg, #101a2c, #090f1c);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px 14px;
+  position: sticky;
+  top: 100px;
+}
+
+.sidebar-title {
+  color: #7186a8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  padding: 8px 12px 15px;
+}
+
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  margin: 4px 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #9eacc4;
+  text-align: left;
+  font-size: 14px;
+}
+
+.side-link:hover,
+.side-link.active {
+  background: linear-gradient(100deg, #1763e933, #2878ff12);
+  color: white;
+  border: 1px solid #2878ff40;
+}
+
+.side-link.active {
+  box-shadow: inset 3px 0 #398cff;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+@media(max-width: 750px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    position: static;
+  }
+}
 </style>
 </head>
 <body>
