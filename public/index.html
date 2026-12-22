@@ -411,7 +411,21 @@ footer {
 </header>
 
 <main class="container">
-  <section id="homePage">
+  <div class="app-layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-title">ROAL MENU</div>
+
+    <button class="side-link active" onclick="showSection('homePage',this)">🏠 Ana Sayfa</button>
+    <button class="side-link" onclick="myProfile()">👤 Profilim</button>
+    <button class="side-link" onclick="showSection('giveawayPage',this)">🎁 Çekilişler</button>
+    <button class="side-link" onclick="showSection('storePage',this)">💎 RCoin Mağazası</button>
+    <button class="side-link" onclick="showSection('announcementsPage',this)">📢 Duyurular</button>
+    <button class="side-link" onclick="showSection('communityPage',this)">👥 Topluluk</button>
+    <button class="side-link" onclick="showSection('settingsPage',this)">⚙️ Ayarlar</button>
+  </aside>
+
+  <div class="main-content">
     <div class="hero">
       <h1>RoAl dünyasına hoş geldin.</h1>
       <p>KEY kullan, çekilişlere katıl ve kendi profilinde paylaşımlar yap. RoAl topluluğunun bir parçası ol!</p>
@@ -470,8 +484,9 @@ footer {
       <div id="postsArea">Yükleniyor...</div>
     </div>
   </section>
-</main>
-
+  </div>
+</div>
+  
 <div id="authArea" class="hidden">
   <div class="modal">
     <button class="close" onclick="hideAuth()">✕</button>
