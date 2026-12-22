@@ -622,7 +622,21 @@ function goHome(){
 }
 
 function myProfile(){
-  if(currentUser)showProfile(currentUser.username);
+  if(!currentUser){
+    showAuth();
+    return;
+  }
+
+  showProfile(currentUser.username);
+
+  document.querySelectorAll(".side-link").forEach(link=>{
+    link.classList.remove("active");
+  });
+
+  const profileLink = [...document.querySelectorAll(".side-link")]
+    .find(link => link.textContent.includes("Profilim"));
+
+  if(profileLink) profileLink.classList.add("active");
 }
 async function uploadAvatar() {
   const input = document.getElementById("avatarInput");
