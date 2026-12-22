@@ -597,7 +597,24 @@ async function logout(){
   updateHeader();
   goHome();
 }
+function showSection(sectionId, button){
+  if(!currentUser && sectionId !== "homePage"){
+    showAuth();
+    return;
+  }
 
+  document.querySelectorAll(".main-content > section").forEach(section=>{
+    section.classList.add("hidden");
+  });
+
+  document.getElementById(sectionId).classList.remove("hidden");
+
+  document.querySelectorAll(".side-link").forEach(link=>{
+    link.classList.remove("active");
+  });
+
+  if(button) button.classList.add("active");
+}
 function goHome(){
   document.getElementById("homePage").classList.remove("hidden");
   document.getElementById("profilePage").classList.add("hidden");
