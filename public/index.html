@@ -616,11 +616,23 @@ function showSection(sectionId, button){
   if(button) button.classList.add("active");
 }
 function goHome(){
+  document.querySelectorAll(".main-content > section").forEach(section=>{
+    section.classList.add("hidden");
+  });
+
   document.getElementById("homePage").classList.remove("hidden");
-  document.getElementById("profilePage").classList.add("hidden");
+
+  document.querySelectorAll(".side-link").forEach(link=>{
+    link.classList.remove("active");
+  });
+
+  const homeLink = [...document.querySelectorAll(".side-link")]
+    .find(link => link.textContent.includes("Ana Sayfa"));
+
+  if(homeLink) homeLink.classList.add("active");
+
   history.pushState({page:"home"},"","/");
 }
-
 function myProfile(){
   if(!currentUser){
     showAuth();
